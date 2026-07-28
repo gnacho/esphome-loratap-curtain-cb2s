@@ -115,13 +115,21 @@ The CB2S only has pins on the bottom side, but on both edges.
 
 ### 3. Backup the original firmware (strongly recommended)
 
-Before flashing anything, make a full backup of the stock firmware:
+Before flashing anything, make a full backup of the stock firmware. It only takes a few minutes (~190 s) and it is your ticket back to the factory state:
 
 ```bash
-ltchiptool flash read bk7231n /tmp/relay_backup.bin -d /dev/ttyUSB0
+ltchiptool flash read bk7231n cb2s_backup.bin -d /dev/ttyUSB0
 ```
 
-Keep the backup safe. If you need to go back to stock, you can restore it.
+The dump must be exactly **2 MiB** (2097152 bytes). Keep the file somewhere safe.
+
+#### Restoring the stock firmware
+
+If you ever want to go back to Tuya, write the backup back with the same wiring and the same power-up sequence:
+
+```bash
+ltchiptool flash write cb2s_backup.bin -d /dev/ttyUSB0
+```
 
 ### 4. Flashing procedure
 
@@ -138,6 +146,22 @@ ltchiptool flash write -d /dev/ttyUSB0 \
 5. When the flashing tool shows the UART connection diagram, **bridge CEN to GND** briefly (about 1 second) to enter download mode, then release.
 
 > **Note:** on the original LoraTap PCB, the CB2S usually enters bootloader automatically without bridging CEN. On a bare CB2S module you will need to bridge CEN→GND.
+
+## OTA updates
+
+The wired flash is only needed once. From then on, update over the air from the ESPHome dashboard or with:
+
+```bash
+esphome run curtain_relay_f044e3_full.yaml
+```
+
+## Troubleshooting
+
+- **`flash read` works but `flash write` dies at the first sector (`0x11000`, "No response received")**: insufficient 3.3 V power from the USB adapter (flash erase current spike → brownout). Power the relay board itself from mains and connect only GND/RX/TX. Lowering the baud rate (`-b 115200`) won't fix this.
+- **`Timeout attempting to link with chip`**: the chip is not in download mode. Check the CEN→GND bridge timing and repeat the power-up sequence.
+- **Unstable reads/writes**: use short wires, soldered connections (don't rely on loose dupont cables) and a decent USB-UART adapter.
+- **No Wi-Fi after flashing**: the firmware includes a fallback AP with captive portal — connect to it and open `http://192.168.4.1` to re-enter your credentials. Also make sure your `secrets.yaml` was next to the YAML when compiling.
+- **The RF remote stopped working**: it's an independent 868 MHz receiver, not software. See the RF note above.
 
 ## Customization
 

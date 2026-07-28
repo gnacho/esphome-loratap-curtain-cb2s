@@ -115,13 +115,21 @@ El CB2S solo tiene pines en la parte inferior, pero en ambos lados.
 
 ### 3. Respaldo del firmware original (muy recomendado)
 
-Antes de flashear nada, haz un respaldo completo del firmware original:
+Antes de flashear nada, haz un respaldo completo del firmware original. Solo lleva unos minutos (~190 s) y es tu billete de vuelta al estado de fábrica:
 
 ```bash
-ltchiptool flash read bk7231n /tmp/relay_backup.bin -d /dev/ttyUSB0
+ltchiptool flash read bk7231n cb2s_backup.bin -d /dev/ttyUSB0
 ```
 
-Guarda el respaldo en un lugar seguro. Si necesitas volver al firmware de fábrica, podrás restaurarlo.
+El volcado debe ocupar exactamente **2 MiB** (2097152 bytes). Guarda el fichero a buen recaudo.
+
+#### Restaurar el firmware original
+
+Si algún día quieres volver a Tuya, escribe el backup con el mismo cableado y la misma secuencia de encendido:
+
+```bash
+ltchiptool flash write cb2s_backup.bin -d /dev/ttyUSB0
+```
 
 ### 4. Proceso de flasheo
 
@@ -138,6 +146,22 @@ ltchiptool flash write -d /dev/ttyUSB0 \
 5. Cuando la herramienta muestre el diagrama de conexión UART, **puentea CEN a GND** brevemente (1 segundo aproximadamente) para entrar en modo descarga, y suelta.
 
 > **Nota:** en la PCB original de LoraTap, el CB2S suele entrar en bootloader automáticamente sin puentear CEN. En un módulo CB2S suelto necesitarás puentear CEN→GND.
+
+## Actualizaciones OTA
+
+El flasheo por cable solo hace falta una vez. A partir de ahí, actualiza por WiFi desde el dashboard de ESPHome o con:
+
+```bash
+esphome run curtain_relay_f044e3_full.yaml
+```
+
+## Resolución de problemas
+
+- **La lectura funciona pero la escritura muere en el primer sector (`0x11000`, "No response received")**: alimentación 3,3 V insuficiente desde el adaptador USB (pico de corriente del borrado → brownout). Alimenta la propia placa del relé a la red y conecta solo GND/RX/TX. Bajar el baudrate (`-b 115200`) no lo arregla.
+- **`Timeout attempting to link with chip`**: el chip no está en modo download. Revisa la temporización del puente CEN→GND y repite la secuencia de encendido.
+- **Lecturas/escrituras inestables**: hilos cortos, conexiones soldadas (no te fíes de duponts sueltos) y un adaptador USB-UART decente.
+- **No conecta al WiFi tras flashear**: el firmware incluye un AP de respaldo con portal cautivo — conéctate y abre `http://192.168.4.1` para reintroducir tus credenciales. Verifica también que tu `secrets.yaml` estaba junto al YAML al compilar.
+- **El mando RF ha dejado de funcionar**: es un receptor independiente de 868 MHz, no es software. Ver la nota RF de arriba.
 
 ## Personalización
 
