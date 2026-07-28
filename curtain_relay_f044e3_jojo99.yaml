@@ -1,0 +1,164 @@
+# Relé de persianas LoraTap CB2S (BK7231N) — basado en YAML de jojo99
+# Usa switches directos + scripts, sin componente cover, más estable.
+# Botones físicos en P23 (subir) y P21 (bajar).
+
+esphome:
+  name: curtain-relay-f044e3
+  friendly_name: "Persiana relé f044e3"
+
+bk72xx:
+  board: cb2s
+
+logger:
+  level: INFO
+
+api:
+
+ota:
+  - platform: esphome
+
+web_server:
+
+captive_portal:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "curtain-relay-f044e3"
+    password: ""
+
+substitutions:
+  device_name: "Persiana f044e3"
+
+button:
+  - platform: restart
+    name: "Reiniciar ${device_name}"
+    entity_category: diagnostic
+
+status_led:
+  pin:
+    number: P10
+    inverted: true
+
+switch:
+  - platform: gpio
+    id: open_relay
+    name: "Relé subida"
+    pin: P24
+    restore_mode: always off
+    internal: true
+  - platform: gpio
+    id: close_relay
+    name: "Relé bajada"
+    pin: P26
+    restore_mode: always off
+    internal: true
+
+script:
+  - id: open_script
+    mode: restart
+    then:
+      - switch.turn_off: close_relay
+      - delay: 500ms
+      - switch.turn_on: open_relay
+      - delay: 50s
+      - switch.turn_off: open_relay
+
+  - id: open_halt_script
+    then:
+      - switch.turn_off: open_relay
+
+  - id: close_script
+    mode: restart
+    then:
+      - switch.turn_off: open_relay
+      - delay: 500ms
+      - switch.turn_on: close_relay
+      - delay: 50s
+      - switch.turn_off: close_relay
+
+  - id: close_halt_script
+    then:
+      - switch.turn_off: close_relay
+
+  - id: close_half
+    mode: restart
+    then:
+      - switch.turn_off: open_relay
+      - delay: 500ms
+      - switch.turn_on: close_relay
+      - delay: 12s
+      - switch.turn_off: close_relay
+
+  - id: open_half
+    mode: restart
+    then:
+      - switch.turn_off: close_relay
+      - delay: 500ms
+      - switch.turn_on: open_relay
+      - delay: 16s
+      - switch.turn_off: open_relay
+
+binary_sensor:
+  - platform: gpio
+    id: open_button
+    name: "Botón subir"
+    pin:
+      number: P23
+      inverted: true
+      mode: INPUT_PULLUP
+    on_click:
+      - min_length: 25ms
+        max_length: 1000ms
+        then:
+          - script.execute: open_script
+      - min_length: 1000ms
+        max_length: 30000ms
+        then:
+          - script.execute: open_halt_script
+          - script.stop: open_script
+          - script.stop: close_script
+    on_double_click:
+      min_length: 20ms
+      max_length: 350ms
+      then:
+        - script.execute: open_half
+
+  - platform: gpio
+    id: close_button
+    name: "Botón bajar"
+    pin:
+      number: P21
+      inverted: true
+      mode: INPUT_PULLUP
+    on_click:
+      - min_length: 25ms
+        max_length: 1000ms
+        then:
+          - script.execute: close_script
+      - min_length: 1000ms
+        max_length: 30000ms
+        then:
+          - script.execute: close_halt_script
+          - script.stop: open_script
+          - script.stop: close_script
+    on_double_click:
+      min_length: 20ms
+      max_length: 350ms
+      then:
+        - script.execute: close_half
+
+  - platform: gpio
+    id: stop_button
+    name: "Botón stop"
+    pin:
+      number: P7
+      inverted: true
+      mode: INPUT_PULLUP
+    on_click:
+      then:
+        - script.execute: open_halt_script
+        - script.execute: close_halt_script
+        - script.stop: open_script
+        - script.stop: close_script

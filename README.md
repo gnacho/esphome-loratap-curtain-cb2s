@@ -123,6 +123,8 @@ ltchiptool flash read bk7231n cb2s_backup.bin -d /dev/ttyUSB0
 
 The dump must be exactly **2 MiB** (2097152 bytes). Keep the file somewhere safe.
 
+This repo already includes my own stock dump: `firmware/loratap-curtain-cb2s-stock.bin` (checked: no Wi-Fi credentials or provisioning data inside). It should work on any LoraTap curtain relay with a CB2S, but **dumping your own is still recommended**.
+
 #### Restoring the stock firmware
 
 If you ever want to go back to Tuya, write the backup back with the same wiring and the same power-up sequence:

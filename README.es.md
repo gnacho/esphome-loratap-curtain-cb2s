@@ -123,6 +123,8 @@ ltchiptool flash read bk7231n cb2s_backup.bin -d /dev/ttyUSB0
 
 El volcado debe ocupar exactamente **2 MiB** (2097152 bytes). Guarda el fichero a buen recaudo.
 
+Este repo ya incluye mi propio volcado de fábrica: `firmware/loratap-curtain-cb2s-stock.bin` (verificado: no contiene credenciales WiFi ni datos de emparejamiento). Debería funcionar en cualquier relé de persiana LoraTap con CB2S, pero **hacer tu propio volcado sigue siendo recomendable**.
+
 #### Restaurar el firmware original
 
 Si algún día quieres volver a Tuya, escribe el backup con el mismo cableado y la misma secuencia de encendido:
