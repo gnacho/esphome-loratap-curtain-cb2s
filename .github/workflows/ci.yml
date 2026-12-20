@@ -1,0 +1,48 @@
+# What has to hold before anything is merged.
+#
+# These configurations are flashed into relay modules sitting behind wall
+# switches. Recovering a bad flash means taking a switch off the wall, so the
+# point of this check is to find a broken configuration here instead.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  config:
+    name: Validate configurations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      # Unpinned on purpose: the failure worth catching is an upstream release
+      # changing a key these configs still use, and a pin would hide exactly
+      # that until the day of a flash.
+      - run: pip install esphome
+
+      - run: esphome version
+
+      # secrets.yaml is gitignored, and validation only needs the keys to
+      # resolve, not to be true. The committed example is the source, so a new
+      # secret cannot be used without being documented there first.
+      - run: cp secrets.yaml.example secrets.yaml
+
+      # The two standalone configurations. buttons_*.yaml are the switch
+      # behaviours the modular one selects between, and validating one on its
+      # own would fail for having no esphome: block rather than for anything
+      # being wrong with it.
+      - run: esphome config curtain_relay_f044e3.yaml curtain_relay_f044e3_full.yaml
